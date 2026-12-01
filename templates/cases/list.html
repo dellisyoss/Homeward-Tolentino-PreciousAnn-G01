@@ -20,11 +20,7 @@
         <div class="col-md-6 col-lg-4">
             <article class="card card-body h-100">
                 <h2 class="h5">
-                    {% if is_admin or case.owner_id == user.pk %}
-                        <a href="{% url 'cases:detail' case.pk %}">{{ case.pet_name }}</a>
-                    {% else %}
-                        {{ case.pet_name }}
-                    {% endif %}
+                    <a href="{% url 'cases:detail' case.pk %}">{{ case.pet_name }}</a>
                 </h2>
                 <p class="mb-1">{{ case.get_species_display }} · {{ case.get_status_display }}</p>
                 <p class="mb-1 text-break">{{ case.last_known_location }}, {{ case.zone }}</p>

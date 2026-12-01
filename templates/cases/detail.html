@@ -21,10 +21,12 @@
                 <div><dt>Zone</dt><dd>{{ case.zone }}</dd></div>
                 {% if case.description %}<div><dt>Identifying details</dt><dd>{{ case.description|linebreaksbr }}</dd></div>{% endif %}
             </dl>
-            <div class="d-flex gap-2 flex-wrap">
-                <a class="btn btn-primary" href="{% url 'cases:update' case.pk %}">Edit case</a>
-                <a class="btn btn-outline-danger" href="{% url 'cases:delete' case.pk %}">Delete case</a>
-            </div>
+            {% if can_manage %}
+                <div class="d-flex gap-2 flex-wrap">
+                    <a class="btn btn-primary" href="{% url 'cases:update' case.pk %}">Edit case</a>
+                    <a class="btn btn-outline-danger" href="{% url 'cases:delete' case.pk %}">Delete case</a>
+                </div>
+            {% endif %}
         </section>
         <section class="card card-body mt-4">
             <h2 class="h5">Status history</h2>
