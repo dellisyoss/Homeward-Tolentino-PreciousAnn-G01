@@ -82,12 +82,15 @@ def case_create(request):
                 CaseStatusHistory.objects.create(case=case, new_status=case.status, changed_by=request.user)
         except IntegrityError as error:
             details = getattr(error.__cause__, "diag", None)
-            if getattr(details, "constraint_name", None) != CASE_SUBMISSION_CONSTRAINT:
+            constraint_name = getattr(details, "constraint_name", None)
+            if constraint_name is not None and constraint_name != CASE_SUBMISSION_CONSTRAINT:
                 raise
-            case = get_object_or_404(
-                manageable_cases(request.user).only("pk"),
+            existing = manageable_cases(request.user).only("pk").filter(
                 submission_key=case.submission_key,
-            )
+            ).first()
+            if existing is None:
+                raise
+            case = existing
             messages.info(request, "This case was already submitted.")
         else:
             messages.success(request, "Lost-pet case created.")

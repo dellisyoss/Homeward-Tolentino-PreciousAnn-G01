@@ -6,6 +6,13 @@ from django.conf import settings
 from django.db import migrations, models
 
 
+def enable_cases_rls_on_postgres(apps, schema_editor):
+    if schema_editor.connection.vendor != "postgresql":
+        return
+    for table in ("zones", "cases", "case_status_history"):
+        schema_editor.execute(f'ALTER TABLE "{table}" ENABLE ROW LEVEL SECURITY;')
+
+
 class Migration(migrations.Migration):
 
     initial = True
@@ -77,12 +84,5 @@ class Migration(migrations.Migration):
             model_name='lostpetcase',
             constraint=models.CheckConstraint(condition=models.Q(('lost_at__lte', models.F('created_at'))), name='cases_lost_at_before_creation'),
         ),
-        migrations.RunSQL(
-            sql=[
-                'ALTER TABLE "zones" ENABLE ROW LEVEL SECURITY;',
-                'ALTER TABLE "cases" ENABLE ROW LEVEL SECURITY;',
-                'ALTER TABLE "case_status_history" ENABLE ROW LEVEL SECURITY;',
-            ],
-            reverse_sql=migrations.RunSQL.noop,
-        ),
+        migrations.RunPython(enable_cases_rls_on_postgres, migrations.RunPython.noop),
     ]
