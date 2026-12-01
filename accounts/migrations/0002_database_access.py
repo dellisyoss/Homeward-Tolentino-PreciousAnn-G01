@@ -16,6 +16,13 @@ TABLES = (
 )
 
 
+def enable_rls_on_postgres(apps, schema_editor):
+    if schema_editor.connection.vendor != "postgresql":
+        return
+    for table in TABLES:
+        schema_editor.execute(f'ALTER TABLE "{table}" ENABLE ROW LEVEL SECURITY;')
+
+
 class Migration(migrations.Migration):
     dependencies = [
         ("accounts", "0001_initial"),
@@ -23,9 +30,5 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.RunSQL(
-            sql=f'ALTER TABLE "{table}" ENABLE ROW LEVEL SECURITY;',
-            reverse_sql=migrations.RunSQL.noop,
-        )
-        for table in TABLES
+        migrations.RunPython(enable_rls_on_postgres, migrations.RunPython.noop),
     ]
