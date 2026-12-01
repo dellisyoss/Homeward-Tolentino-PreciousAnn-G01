@@ -14,6 +14,7 @@
         <section class="card card-body">
             <h2 class="h5">Case details</h2>
             <dl class="detail-list text-break">
+                <div><dt>Pet owner</dt><dd>{{ case.owner.full_name }}</dd></div>
                 <div><dt>Color</dt><dd>{{ case.color }}</dd></div>
                 {% if case.breed %}<div><dt>Breed</dt><dd>{{ case.breed }}</dd></div>{% endif %}
                 <div><dt>Date and time lost</dt><dd>{{ case.lost_at|date:"M j, Y, g:i A" }} (Philippine time)</dd></div>
@@ -22,12 +23,68 @@
                 {% if case.description %}<div><dt>Identifying details</dt><dd>{{ case.description|linebreaksbr }}</dd></div>{% endif %}
             </dl>
             {% if can_manage %}
-                <div class="d-flex gap-2 flex-wrap">
+                <div class="d-flex gap-2 flex-wrap align-items-center">
                     <a class="btn btn-primary" href="{% url 'cases:update' case.pk %}">Edit case</a>
-                    <a class="btn btn-outline-danger" href="{% url 'cases:delete' case.pk %}">Delete case</a>
+                    {% if can_delete %}
+                        <a class="btn btn-outline-danger" href="{% url 'cases:delete' case.pk %}">Delete case</a>
+                    {% endif %}
                 </div>
+                {% if not can_delete %}
+                    <p class="text-muted small mt-2 mb-0">Cases with sightings cannot be deleted; edit the case to mark it Found or Closed.</p>
+                {% endif %}
             {% endif %}
         </section>
+        <section class="card card-body mt-4">
+            <h2 class="h5">Sightings timeline</h2>
+            {% if sightings %}
+                <ol class="list-unstyled mb-0">
+                    {% for sighting in sightings %}
+                        <li class="{% if not forloop.last %}pb-3 mb-3 border-bottom{% endif %}">
+                            <div class="d-flex justify-content-between align-items-start gap-2 flex-wrap">
+                                <div>
+                                    <p class="mb-1 fw-semibold text-break">{{ sighting.location_seen }}</p>
+                                    <p class="mb-1 text-muted small">
+                                        {{ sighting.seen_at|date:"M j, Y, g:i A" }} (Philippine time) · Reported by {{ sighting.reported_by.full_name }}
+                                    </p>
+                                    {% if sighting.latitude is not None and sighting.longitude is not None %}
+                                        <p class="mb-1 small">
+                                            Map pin: {{ sighting.latitude }}, {{ sighting.longitude }}
+                                            (<a href="https://www.openstreetmap.org/?mlat={{ sighting.latitude }}&mlon={{ sighting.longitude }}#map=16/{{ sighting.latitude }}/{{ sighting.longitude }}" target="_blank" rel="noopener noreferrer">View on map</a>)
+                                        </p>
+                                    {% endif %}
+                                    {% if sighting.notes %}
+                                        <p class="mb-0 text-break">{{ sighting.notes|linebreaksbr }}</p>
+                                    {% endif %}
+                                </div>
+                                {% if is_admin %}
+                                    <form method="post" action="{% url 'cases:sighting_delete' case.pk sighting.pk %}">
+                                        {% csrf_token %}
+                                        <button class="btn btn-sm btn-outline-danger" type="submit">Remove sighting</button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ol>
+            {% else %}
+                <p class="text-muted mb-0">No sightings have been reported for this case yet.</p>
+            {% endif %}
+        </section>
+        {% if can_report_sighting %}
+            <section class="card card-body mt-4">
+                <h2 class="h5">Report a sighting</h2>
+                <form method="post" action="{% url 'cases:sighting_create' case.pk %}">
+                    {% csrf_token %}
+                    {% include "includes/form_fields.html" with form=sighting_form error_summary="Correct the errors below to submit the sighting." %}
+                    <datalist id="sighting-zone-suggestions">
+                        {% for zone in zones %}
+                            <option value="{{ zone.zone_name }}"></option>
+                        {% endfor %}
+                    </datalist>
+                    <button class="btn btn-primary" type="submit">Submit sighting</button>
+                </form>
+            </section>
+        {% endif %}
         <section class="card card-body mt-4">
             <h2 class="h5">Status history</h2>
             <ul class="mb-0">

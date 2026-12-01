@@ -10,7 +10,7 @@ from django.utils import timezone
 from PIL import Image
 
 from accounts.models import User
-from .models import CaseStatusHistory, LostPetCase, Species, Status, Zone
+from .models import CaseStatusHistory, LostPetCase, Sighting, Species, Status, Zone
 
 
 class LostPetCaseTests(TestCase):
@@ -175,10 +175,11 @@ class LostPetCaseTests(TestCase):
 
         secure_client.force_login(self.admin)
         zones = reverse("cases:zones")
+        initial_zones = Zone.objects.count()
         self.assertContains(secure_client.get(zones), 'name="csrfmiddlewaretoken"')
         self.assertEqual(secure_client.post(zones, {"zone_name": "Missing token"}).status_code, 403)
         self.assertEqual(LostPetCase.objects.count(), 1)
-        self.assertEqual(Zone.objects.count(), 1)
+        self.assertEqual(Zone.objects.count(), initial_zones)
 
     def test_closed_case_cannot_reopen(self):
         case = self.existing_case(status=Status.CLOSED)
@@ -233,10 +234,116 @@ class LostPetCaseTests(TestCase):
 
     def test_duplicate_zone_name_is_rejected(self):
         self.client.force_login(self.admin)
+        initial_zones = Zone.objects.count()
         response = self.client.post(reverse("cases:zones"), {"zone_name": self.zone.zone_name})
 
         self.assertFormError(response.context["form"], "zone_name", "That zone name already exists.")
-        self.assertEqual(Zone.objects.count(), 1)
+        self.assertEqual(Zone.objects.count(), initial_zones)
+
+    def test_owner_name_is_shown_on_list_and_detail(self):
+        case = self.existing_case()
+        self.client.force_login(self.other_member)
+
+        self.assertContains(self.client.get(reverse("cases:list")), self.owner.full_name)
+        self.assertContains(self.client.get(reverse("cases:detail", args=[case.pk])), self.owner.full_name)
+
+    def test_metro_cebu_zones_and_barangays_are_seeded(self):
+        for name in ("Cebu City", "Cebu City - Banilad", "Talisay City - Linao", "Mandaue City - Tipolo"):
+            with self.subTest(zone_name=name):
+                self.assertTrue(Zone.objects.filter(zone_name=name).exists())
+
+    def test_member_submits_sighting_and_timeline_is_oldest_first(self):
+        case = self.existing_case(lost_at=timezone.now() - timedelta(hours=5))
+        earlier = timezone.now() - timedelta(hours=3)
+        later = timezone.now() - timedelta(hours=1)
+        Sighting.objects.create(
+            case=case, reported_by=self.owner, seen_at=later, location_seen="Later corner",
+        )
+        self.client.force_login(self.other_member)
+        response = self.client.post(
+            reverse("cases:sighting_create", args=[case.pk]),
+            {
+                "seen_at": timezone.localtime(earlier).strftime("%Y-%m-%dT%H:%M:%S"),
+                "location_seen": "Cebu City - Banilad",
+                "notes": "Headed south",
+            },
+            follow=True,
+        )
+
+        self.assertRedirects(response, reverse("cases:detail", args=[case.pk]))
+        self.assertContains(response, "Sighting submitted.")
+        self.assertContains(response, "Cebu City - Banilad")
+        self.assertContains(response, "sighting-zone-suggestions")
+        self.assertContains(response, self.other_member.full_name)
+        body = response.content.decode()
+        self.assertLess(body.index("Cebu City - Banilad"), body.index("Later corner"))
+
+    def test_sighting_validation_rules(self):
+        case = self.existing_case(lost_at=timezone.now() - timedelta(hours=2))
+        url = reverse("cases:sighting_create", args=[case.pk])
+        self.client.force_login(self.other_member)
+
+        too_early = (timezone.localtime() - timedelta(hours=4)).strftime("%Y-%m-%dT%H:%M:%S")
+        response = self.client.post(url, {"seen_at": too_early, "location_seen": "Park"})
+        self.assertFormError(
+            response.context["sighting_form"],
+            "seen_at",
+            "The time seen cannot be earlier than when the pet was lost.",
+        )
+
+        future = (timezone.localtime() + timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%S")
+        response = self.client.post(url, {"seen_at": future, "location_seen": "Park"})
+        self.assertFormError(
+            response.context["sighting_form"],
+            "seen_at",
+            "The time seen cannot be in the future.",
+        )
+        self.assertFalse(Sighting.objects.exists())
+
+    def test_sighting_on_stale_case_reopens_to_lost_and_logs_history(self):
+        case = self.existing_case(status=Status.STALE, lost_at=timezone.now() - timedelta(days=15))
+        self.client.force_login(self.other_member)
+        seen_at = (timezone.localtime() - timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%S")
+        response = self.client.post(
+            reverse("cases:sighting_create", args=[case.pk]),
+            {"seen_at": seen_at, "location_seen": "Near market"},
+        )
+
+        self.assertRedirects(response, reverse("cases:detail", args=[case.pk]))
+        case.refresh_from_db()
+        self.assertEqual(case.status, Status.LOST)
+        history = case.status_history.get()
+        self.assertEqual((history.old_status, history.new_status), (Status.STALE, Status.LOST))
+        self.assertEqual(history.changed_by, self.other_member)
+
+    def test_closed_case_rejects_sightings_and_case_with_sightings_cannot_be_deleted(self):
+        closed = self.existing_case(status=Status.CLOSED)
+        seen_at = (timezone.localtime() - timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%S")
+        response = self.client.post(
+            reverse("cases:sighting_create", args=[closed.pk]),
+            {"seen_at": seen_at, "location_seen": "Street"},
+            follow=True,
+        )
+        self.assertContains(response, "Sightings can only be submitted for active")
+        self.assertFalse(Sighting.objects.exists())
+
+        active = self.existing_case()
+        sighting = Sighting.objects.create(
+            case=active, reported_by=self.other_member, seen_at=timezone.now() - timedelta(hours=1),
+            location_seen="Plaza",
+        )
+        delete_response = self.client.post(reverse("cases:delete", args=[active.pk]), follow=True)
+        self.assertContains(delete_response, "cannot be deleted")
+        self.assertTrue(LostPetCase.objects.filter(pk=active.pk).exists())
+
+        self.assertEqual(
+            self.client.post(reverse("cases:sighting_delete", args=[active.pk, sighting.pk])).status_code,
+            403,
+        )
+        self.client.force_login(self.admin)
+        admin_remove = self.client.post(reverse("cases:sighting_delete", args=[active.pk, sighting.pk]), follow=True)
+        self.assertContains(admin_remove, "Sighting removed.")
+        self.assertFalse(Sighting.objects.filter(pk=sighting.pk).exists())
 
     @override_settings(DEBUG=False)
     def test_invalid_case_ids_use_the_custom_404(self):

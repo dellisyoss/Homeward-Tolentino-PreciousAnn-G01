@@ -13,4 +13,6 @@ urlpatterns = [
     path("<int:pk>/edit/", views.case_update, name="update"),
     path("<int:pk>/delete/", views.case_delete, name="delete"),
     path("<int:pk>/photo/", views.case_photo, name="photo"),
+    path("<int:pk>/sightings/", views.sighting_create, name="sighting_create"),
+    path("<int:pk>/sightings/<int:sighting_pk>/delete/", views.sighting_delete, name="sighting_delete"),
 ]

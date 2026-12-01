@@ -88,3 +88,40 @@ class CaseStatusHistory(models.Model):
             models.CheckConstraint(condition=models.Q(new_status__in=Status.values), name="case_history_new_status_valid"),
             models.CheckConstraint(condition=models.Q(old_status__isnull=True) | ~models.Q(old_status=models.F("new_status")), name="case_history_status_changed"),
         ]
+
+
+class Sighting(models.Model):
+    id = models.BigAutoField(primary_key=True, db_column="sighting_id")
+    case = models.ForeignKey(LostPetCase, models.PROTECT, related_name="sightings", db_column="case_id")
+    reported_by = models.ForeignKey(settings.AUTH_USER_MODEL, models.PROTECT, db_column="reported_by")
+    seen_at = models.DateTimeField("date and time seen")
+    location_seen = models.CharField("location seen", max_length=255)
+    latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    notes = models.TextField(max_length=3000, blank=True)
+    created_at = models.DateTimeField(default=timezone.now, editable=False)
+
+    class Meta:
+        db_table = "sightings"
+        ordering = ["seen_at", "pk"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(seen_at__lte=models.F("created_at")),
+                name="sightings_seen_at_before_creation",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(latitude__isnull=True, longitude__isnull=True)
+                    | models.Q(latitude__isnull=False, longitude__isnull=False)
+                ),
+                name="sightings_coordinates_paired",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(latitude__isnull=True) | models.Q(latitude__gte=-90, latitude__lte=90),
+                name="sightings_latitude_range",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(longitude__isnull=True) | models.Q(longitude__gte=-180, longitude__lte=180),
+                name="sightings_longitude_range",
+            ),
+        ]

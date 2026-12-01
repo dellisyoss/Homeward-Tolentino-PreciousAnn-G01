@@ -2,7 +2,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
-from django.db.models import Q
+from django.db.models import ProtectedError, Q
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -10,8 +10,11 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe, require_http_methods
 
 from accounts.models import User
-from .forms import CaseCreateForm, CaseForm, ZoneForm
-from .models import ACTIVE_STATUSES, CASE_SUBMISSION_CONSTRAINT, CaseStatusHistory, LostPetCase, Zone
+from .forms import CaseCreateForm, CaseForm, SightingForm, ZoneForm
+from .models import (
+    ACTIVE_STATUSES, CASE_SUBMISSION_CONSTRAINT, CaseStatusHistory,
+    LostPetCase, Sighting, Status, Zone,
+)
 
 
 def manageable_cases(user):
@@ -39,6 +42,27 @@ def managed_case(user, pk, *, lock=False):
     return get_object_or_404(cases, pk=pk)
 
 
+def case_detail_context(request, case, sighting_form=None):
+    history = case.status_history.select_related("changed_by")
+    sightings = list(case.sightings.select_related("reported_by"))
+    is_admin = request.user.role == User.Role.ADMIN
+    can_manage = is_admin or case.owner_id == request.user.pk
+    can_report_sighting = request.user.role == User.Role.MEMBER and case.status in ACTIVE_STATUSES
+    if sighting_form is None and can_report_sighting:
+        sighting_form = SightingForm(case=case)
+    return {
+        "case": case,
+        "history": history,
+        "sightings": sightings,
+        "is_admin": is_admin,
+        "can_manage": can_manage,
+        "can_delete": can_manage and not sightings,
+        "can_report_sighting": can_report_sighting,
+        "sighting_form": sighting_form,
+        "zones": Zone.objects.all() if can_report_sighting else (),
+    }
+
+
 @never_cache
 @login_required
 @require_safe
@@ -48,7 +72,7 @@ def case_list(request):
     cases = manageable_cases(request.user)
     if not is_admin and not show_mine:
         cases = LostPetCase.objects.filter(status__in=ACTIVE_STATUSES)
-    cases = cases.select_related("zone").defer("photo_data", "submission_key")
+    cases = cases.select_related("zone", "owner").defer("photo_data", "submission_key")
     return render(request, "cases/list.html", {
         "cases": cases, "is_admin": is_admin, "show_mine": show_mine,
     })
@@ -58,12 +82,51 @@ def case_list(request):
 @login_required
 @require_safe
 def case_detail(request, pk):
-    case = get_object_or_404(viewable_cases(request.user).select_related("zone"), pk=pk)
-    history = case.status_history.select_related("changed_by")
-    can_manage = request.user.role == User.Role.ADMIN or case.owner_id == request.user.pk
-    return render(request, "cases/detail.html", {
-        "case": case, "history": history, "can_manage": can_manage,
-    })
+    case = get_object_or_404(viewable_cases(request.user).select_related("zone", "owner"), pk=pk)
+    return render(request, "cases/detail.html", case_detail_context(request, case))
+
+
+@never_cache
+@login_required
+@require_http_methods(["POST"])
+def sighting_create(request, pk):
+    if request.user.role != User.Role.MEMBER:
+        raise PermissionDenied
+    with transaction.atomic():
+        case = get_object_or_404(
+            viewable_cases(request.user).select_related("zone", "owner").select_for_update(),
+            pk=pk,
+        )
+        if case.status not in ACTIVE_STATUSES:
+            messages.error(request, "Sightings can only be submitted for active (Lost or Stale) cases.")
+            return redirect("cases:detail", pk=case.pk)
+        form = SightingForm(request.POST, case=case)
+        if form.is_valid():
+            sighting = form.save(commit=False)
+            sighting.case = case
+            sighting.reported_by = request.user
+            sighting.save()
+            if case.status == Status.STALE:
+                case.status = Status.LOST
+                case.save(update_fields=["status", "updated_at"])
+                CaseStatusHistory.objects.create(
+                    case=case, old_status=Status.STALE, new_status=Status.LOST, changed_by=request.user,
+                )
+            messages.success(request, "Sighting submitted.")
+            return redirect("cases:detail", pk=case.pk)
+    return render(request, "cases/detail.html", case_detail_context(request, case, sighting_form=form))
+
+
+@never_cache
+@login_required
+@require_http_methods(["POST"])
+def sighting_delete(request, pk, sighting_pk):
+    if request.user.role != User.Role.ADMIN:
+        raise PermissionDenied
+    sighting = get_object_or_404(Sighting, pk=sighting_pk, case_id=pk)
+    sighting.delete()
+    messages.success(request, "Sighting removed.")
+    return redirect("cases:detail", pk=pk)
 
 
 @never_cache
@@ -136,12 +199,22 @@ def case_delete(request, pk):
     if request.method == "POST":
         with transaction.atomic():
             case = managed_case(request.user, pk, lock=True)
-            case.delete()
+            if case.sightings.exists():
+                messages.error(request, "This case has sightings and cannot be deleted. Close the case instead.")
+                return redirect("cases:detail", pk=case.pk)
+            try:
+                case.delete()
+            except ProtectedError:
+                messages.error(request, "This case has sightings and cannot be deleted. Close the case instead.")
+                return redirect("cases:detail", pk=case.pk)
         messages.success(request, "Lost-pet case deleted.")
         if request.user.role == User.Role.ADMIN:
             return redirect("cases:list")
         return redirect(reverse("cases:list", query={"view": "mine"}))
     case = managed_case(request.user, pk)
+    if case.sightings.exists():
+        messages.error(request, "This case has sightings and cannot be deleted. Close the case instead.")
+        return redirect("cases:detail", pk=case.pk)
     return render(request, "cases/delete.html", {"case": case})
 
 
