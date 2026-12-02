@@ -212,6 +212,7 @@ class LoginDashboardTests(TestCase):
         self.assertRedirects(response, reverse("member_dashboard"))
         self.assertEqual(int(self.client.session["_auth_user_id"]), self.member.pk)
         self.assertContains(response, "Alex Member")
+        self.assertNotContains(response, "Coming soon")
 
     def test_admin_login_redirects_to_admin_dashboard(self):
         response = self.login(self.admin)
