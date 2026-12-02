@@ -2,23 +2,10 @@
 
 Homeward is a **Lost Pet Alert & Street Sighting Tracker** built for CSIT327-G1 (Information Management 2). Django handles the backend and renders the frontend through Django templates with Bootstrap 5 and custom CSS/JS. The deployed system uses **Supabase PostgreSQL** for accounts, sessions, zones, lost-pet cases (including photos), sightings, and status history, and is hosted on **Render**. Python `3.15.2` is pinned in [`.python-version`](.python-version), and Django `6.1.3` and all other dependencies are pinned in [`requirements.txt`](requirements.txt).
 
-- **Deployment Link:** https://homeward-pbjg.onrender.com/
+- **Deployment Link:** https://homeward-pbjg.onrender.com/ *(first load after inactivity may take up to a minute to wake up on Render's free tier)*
 - **Health Check Endpoint:** https://homeward-pbjg.onrender.com/health/
 - **Public GitHub Repository:** https://github.com/dellisyoss/Homeward-Tolentino-PreciousAnn-G01
 - **Project Reports:** [PD2 Completion Report](docs/Homeward-Tolentino-PreciousAnn-G01-PD2.pdf) · [PD3 Hardening Report](docs/Homeward-Tolentino-PreciousAnn-G01-PD3.pdf)
-
----
-
-## Test Accounts (Test Passwords Only)
-
-Use these dedicated test accounts on the deployed site at https://homeward-pbjg.onrender.com/accounts/login/. *(Because the app runs on Render's free tier, the first load after inactivity may take up to a minute to wake up.)*
-
-| Role | Email | Test Password | Full Name |
-| --- | --- | --- | --- |
-| **Member** | `test@gmail.com` | `account1234` | Tester Test |
-| **Administrator** | `admin@gmail.com` | `admin1234` | Admin |
-
-> **Sample Data:** The live Supabase database is pre-populated with **365 Metro Cebu neighborhood zones** (13 LGUs and their barangays), **3 active (`Lost`) lost-pet cases** (including a pet photo), and **sample sightings** so both Member and Administrator workflows can be tested immediately.
 
 ---
 
