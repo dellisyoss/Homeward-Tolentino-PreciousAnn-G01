@@ -29,6 +29,7 @@ class CaseForm(forms.ModelForm):
                 format="%Y-%m-%dT%H:%M:%S",
                 attrs={"type": "datetime-local", "step": "1"},
             ),
+            "zone": forms.Select(attrs={"data-zone-picker": "true"}),
         }
         help_texts = {"lost_at": "Use Philippine time (UTC+8)."}
         error_messages = {

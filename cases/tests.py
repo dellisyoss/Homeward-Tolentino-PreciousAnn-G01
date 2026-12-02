@@ -168,10 +168,11 @@ class LostPetCaseTests(TestCase):
 
         secure_client.force_login(self.admin)
         zones = reverse("cases:zones")
+        initial_zones = Zone.objects.count()
         self.assertContains(secure_client.get(zones), 'name="csrfmiddlewaretoken"')
         self.assertEqual(secure_client.post(zones, {"zone_name": "Missing token"}).status_code, 403)
         self.assertEqual(LostPetCase.objects.count(), 1)
-        self.assertEqual(Zone.objects.count(), 1)
+        self.assertEqual(Zone.objects.count(), initial_zones)
 
     def test_closed_case_cannot_reopen(self):
         case = self.existing_case(status=Status.CLOSED)
@@ -226,10 +227,16 @@ class LostPetCaseTests(TestCase):
 
     def test_duplicate_zone_name_is_rejected(self):
         self.client.force_login(self.admin)
+        initial_zones = Zone.objects.count()
         response = self.client.post(reverse("cases:zones"), {"zone_name": self.zone.zone_name})
 
         self.assertFormError(response.context["form"], "zone_name", "That zone name already exists.")
-        self.assertEqual(Zone.objects.count(), 1)
+        self.assertEqual(Zone.objects.count(), initial_zones)
+
+    def test_metro_cebu_zones_and_barangays_are_seeded(self):
+        for name in ("Cebu City", "Cebu City - Banilad", "Talisay City - Linao", "Mandaue City - Tipolo"):
+            with self.subTest(zone_name=name):
+                self.assertTrue(Zone.objects.filter(zone_name=name).exists())
 
     @override_settings(DEBUG=False)
     def test_invalid_case_ids_use_the_custom_404(self):

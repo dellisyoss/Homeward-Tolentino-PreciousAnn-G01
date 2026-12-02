@@ -1,6 +1,10 @@
+from io import StringIO
+import os
+import unittest
 from unittest.mock import patch
 
 from django.contrib.auth import authenticate
+from django.core.management import call_command
 from django.db import IntegrityError, connection, transaction
 from django.test import TestCase
 from django.urls import reverse
@@ -135,6 +139,7 @@ class RegistrationTests(TestCase):
     def test_django_admin_is_unavailable(self):
         self.assertEqual(self.client.get("/admin/").status_code, 404)
 
+    @unittest.skipUnless(connection.vendor == "postgresql", "RLS check applies to PostgreSQL only.")
     def test_account_and_session_tables_have_rls(self):
         with connection.cursor() as cursor:
             cursor.execute(
@@ -145,6 +150,38 @@ class RegistrationTests(TestCase):
             rows = cursor.fetchall()
         self.assertEqual(len(rows), 4)
         self.assertTrue(all(enabled for name, enabled in rows))
+
+
+class BootstrapAdminCommandTests(TestCase):
+    def test_skips_when_env_vars_are_missing_or_placeholders(self):
+        for env in ({}, {"BOOTSTRAP_ADMIN_EMAIL": "admin@example.com", "BOOTSTRAP_ADMIN_PASSWORD": "CHANGE_ME"}):
+            with self.subTest(env=env), patch.dict(os.environ, env, clear=True):
+                out = StringIO()
+                call_command("bootstrap_admin", stdout=out)
+                self.assertIn("skipped", out.getvalue().lower())
+        self.assertFalse(User.objects.exists())
+
+    def test_creates_admin_once_and_is_idempotent(self):
+        env = {
+            "BOOTSTRAP_ADMIN_EMAIL": "Bootstrap@Example.com",
+            "BOOTSTRAP_ADMIN_PASSWORD": "Bootstrap-Pass!9876",
+            "BOOTSTRAP_ADMIN_NAME": "Bootstrap Admin",
+        }
+        with patch.dict(os.environ, env, clear=True):
+            first = StringIO()
+            call_command("bootstrap_admin", stdout=first)
+            self.assertIn("created", first.getvalue().lower())
+
+            second = StringIO()
+            call_command("bootstrap_admin", stdout=second)
+            self.assertIn("already exists", second.getvalue().lower())
+
+        admin = User.objects.get()
+        self.assertEqual(admin.email, "bootstrap@example.com")
+        self.assertEqual(admin.full_name, "Bootstrap Admin")
+        self.assertEqual(admin.role, User.Role.ADMIN)
+        self.assertTrue(admin.is_superuser)
+        self.assertTrue(admin.check_password("Bootstrap-Pass!9876"))
 
 
 class LoginDashboardTests(TestCase):
@@ -175,6 +212,7 @@ class LoginDashboardTests(TestCase):
         self.assertRedirects(response, reverse("member_dashboard"))
         self.assertEqual(int(self.client.session["_auth_user_id"]), self.member.pk)
         self.assertContains(response, "Alex Member")
+        self.assertNotContains(response, "Coming soon")
 
     def test_admin_login_redirects_to_admin_dashboard(self):
         response = self.login(self.admin)
