@@ -4,8 +4,11 @@
 <header class="dashboard-header">
     <div>
         <h1>{% if is_admin %}Manage lost-pet cases{% elif show_mine %}My lost-pet cases{% else %}Active lost-pet cases{% endif %}</h1>
+        {% if not is_admin %}<a class="btn btn-primary mt-2" href="{% url 'cases:create' %}">Report a lost pet</a>{% endif %}
     </div>
-    {% if not is_admin %}<a class="btn btn-primary" href="{% url 'cases:create' %}">Report a lost pet</a>{% endif %}
+    <div class="hero-right">
+        {% include "includes/mascot.html" with mascot="peek-pets" %}
+    </div>
 </header>
 {% if is_admin %}
     <a class="btn btn-outline-primary mb-4" href="{% url 'cases:zones' %}">Manage zones</a>
@@ -18,21 +21,29 @@
 <div class="row g-3">
     {% for case in cases %}
         <div class="col-md-6 col-lg-4">
-            <article class="card card-body h-100">
-                <h2 class="h5">
-                    {% if is_admin or case.owner_id == user.pk %}
-                        <a href="{% url 'cases:detail' case.pk %}">{{ case.pet_name }}</a>
-                    {% else %}
-                        {{ case.pet_name }}
-                    {% endif %}
-                </h2>
-                <p class="mb-1">{{ case.get_species_display }} · {{ case.get_status_display }}</p>
-                <p class="mb-1 text-break">{{ case.last_known_location }}, {{ case.zone }}</p>
-                <p class="mb-0 text-muted">{{ case.lost_at|date:"M j, Y, g:i A" }}</p>
+            <article class="card card-body case-card case-card--{{ case.status|lower }} h-100">
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                    <div class="d-flex align-items-center gap-2 min-w-0">
+                        <span class="pet-avatar pet-avatar--{{ case.species|lower }}" aria-hidden="true">
+                            {% if case.species == "DOG" %}{% include "includes/mascot.html" with mascot="dog" %}{% elif case.species == "CAT" %}{% include "includes/mascot.html" with mascot="cat" %}{% else %}{% include "includes/mascot.html" with mascot="other" %}{% endif %}
+                        </span>
+                        <div class="min-w-0">
+                            <h2 class="h5 mb-0 text-truncate">
+                                <a href="{% url 'cases:detail' case.pk %}">{{ case.pet_name }}</a>
+                            </h2>
+                            <p class="mb-0 small fw-semibold text-muted">{{ case.get_species_display }}</p>
+                        </div>
+                    </div>
+                    <span class="status-pill status-pill--{{ case.status|lower }}">{{ case.get_status_display }}</span>
+                </div>
+                <p class="mb-2 text-break">{{ case.last_known_location }}, {{ case.zone }}</p>
+                <p class="mb-0 mt-auto small text-muted">{{ case.lost_at|date:"M j, Y, g:i A" }}</p>
             </article>
         </div>
     {% empty %}
-        <p>{% if show_mine %}You haven’t reported a lost pet yet.{% elif is_admin %}No lost-pet cases have been reported.{% else %}There are no active cases.{% endif %}</p>
+        <div class="col-12">
+            <p class="card card-body text-muted mb-0">{% if show_mine %}You haven’t reported a lost pet yet.{% elif is_admin %}No lost-pet cases have been reported.{% else %}There are no active cases.{% endif %}</p>
+        </div>
     {% endfor %}
 </div>
 {% endblock %}

@@ -1,7 +1,15 @@
 {% extends "base.html" %}
 {% block title %}Page not found | Homeward{% endblock %}
 {% block content %}
-<h1 class="h3">Page not found</h1>
-<p>The page you requested could not be found.</p>
-<a href="{% url 'home' %}" class="btn btn-primary">Go to home</a>
+<section class="home-hero-card">
+    <div class="home-hero-cap" aria-hidden="true"></div>
+    <div class="home-hero-body">
+        <div class="mb-3">{% include "includes/mascot.html" with mascot="404-pet" %}</div>
+        <h1 class="h3">Page not found</h1>
+        <p class="text-muted">The page you requested could not be found.</p>
+        <div class="home-hero-actions">
+            <a href="{% url 'home' %}" class="btn btn-primary">Go to home</a>
+        </div>
+    </div>
+</section>
 {% endblock %}

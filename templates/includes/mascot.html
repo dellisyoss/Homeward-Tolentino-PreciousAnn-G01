@@ -1,0 +1,130 @@
+{% if mascot == "peek-pets" %}
+<svg class="hero-mascot" width="164" height="96" viewBox="0 0 164 96" fill="none" aria-hidden="true" focusable="false">
+    <!-- Soft subtle background paw prints -->
+    <g opacity="0.22" fill="#FFFFFF">
+        <circle cx="18" cy="24" r="4"/>
+        <circle cx="28" cy="18" r="3.5"/>
+        <circle cx="37" cy="25" r="3.5"/>
+        <ellipse cx="27" cy="34" rx="7" ry="5.5"/>
+        <circle cx="144" cy="20" r="3.5"/>
+        <circle cx="153" cy="27" r="3"/>
+        <ellipse cx="146" cy="34" rx="5.5" ry="4.5"/>
+    </g>
+    <!-- Cute white peeking puppy (left) -->
+    <g>
+        <!-- Floppy ears -->
+        <ellipse cx="44" cy="56" rx="11" ry="18" transform="rotate(14 44 56)" fill="#E4DCF9"/>
+        <ellipse cx="88" cy="56" rx="11" ry="18" transform="rotate(-14 88 56)" fill="#E4DCF9"/>
+        <!-- Head & body -->
+        <path d="M44 96V64C44 47 54 38 66 38C78 38 88 47 88 64V96H44Z" fill="#FFFFFF"/>
+        <!-- Soft peach spot over left eye -->
+        <circle cx="56" cy="58" r="8.5" fill="#FDE6D4"/>
+        <!-- Eyes -->
+        <circle cx="57" cy="58" r="2.7" fill="#3A2E5C"/>
+        <circle cx="75" cy="58" r="2.7" fill="#3A2E5C"/>
+        <circle cx="56" cy="57" r="0.9" fill="#FFFFFF"/>
+        <circle cx="74" cy="57" r="0.9" fill="#FFFFFF"/>
+        <!-- Cheeks -->
+        <ellipse cx="51" cy="64" rx="3.5" ry="2" fill="#F9C5DA" opacity="0.8"/>
+        <ellipse cx="81" cy="64" rx="3.5" ry="2" fill="#F9C5DA" opacity="0.8"/>
+        <!-- Nose & smile -->
+        <ellipse cx="66" cy="63" rx="4" ry="2.8" fill="#4B3B75"/>
+        <path d="M62 67.5C63.5 69.5 65.5 69.5 66 68C66.5 69.5 68.5 69.5 70 67.5" stroke="#4B3B75" stroke-width="1.8" stroke-linecap="round"/>
+        <!-- Little paws resting on bottom edge -->
+        <ellipse cx="53" cy="91" rx="8" ry="5.5" fill="#F4F1FD" stroke="#DDD5F8" stroke-width="1.5"/>
+        <ellipse cx="79" cy="91" rx="8" ry="5.5" fill="#F4F1FD" stroke="#DDD5F8" stroke-width="1.5"/>
+    </g>
+    <!-- Cute cream peeking kitty (right) -->
+    <g>
+        <!-- Pointy cat ears -->
+        <path d="M98 58L102 36L117 48Z" fill="#FFF7EB"/>
+        <path d="M102 53L104 42L112 49Z" fill="#F8C8DC"/>
+        <path d="M144 58L140 36L125 48Z" fill="#FFF7EB"/>
+        <path d="M140 53L138 42L130 49Z" fill="#F8C8DC"/>
+        <!-- Head & body -->
+        <path d="M98 96V68C98 53 107 45 121 45C135 45 144 53 144 68V96H98Z" fill="#FFF7EB"/>
+        <!-- Forehead stripes -->
+        <path d="M117 46V52M121 45.5V53M125 46V52" stroke="#E5C8B0" stroke-width="2" stroke-linecap="round"/>
+        <!-- Happy curved eyes -->
+        <path d="M108 65C109.5 62.5 113 62.5 114.5 65" stroke="#4B3B75" stroke-width="2" stroke-linecap="round"/>
+        <path d="M127.5 65C129 62.5 132.5 62.5 134 65" stroke="#4B3B75" stroke-width="2" stroke-linecap="round"/>
+        <!-- Cheeks -->
+        <ellipse cx="106" cy="70" rx="3.5" ry="2" fill="#F9C5DA" opacity="0.85"/>
+        <ellipse cx="136" cy="70" rx="3.5" ry="2" fill="#F9C5DA" opacity="0.85"/>
+        <!-- Tiny pink nose & smile -->
+        <path d="M119 69H123L121 71.5Z" fill="#E68EB3"/>
+        <path d="M118 73.5C119.3 75 120.7 75 121 73.8C121.3 75 122.7 75 124 73.5" stroke="#4B3B75" stroke-width="1.6" stroke-linecap="round"/>
+        <!-- Whiskers -->
+        <path d="M96 68H103M96 72H103M139 68H146M139 72H146" stroke="#C7B9D9" stroke-width="1.4" stroke-linecap="round"/>
+        <!-- Little paws -->
+        <ellipse cx="110" cy="91" rx="7" ry="5" fill="#FDEBD3"/>
+        <ellipse cx="132" cy="91" rx="7" ry="5" fill="#FDEBD3"/>
+    </g>
+</svg>
+{% elif mascot == "dog" %}
+<svg class="pet-mascot-icon" width="28" height="28" viewBox="0 0 36 36" fill="none" aria-hidden="true" focusable="false">
+    <ellipse cx="8.5" cy="17" rx="4.5" ry="8" transform="rotate(14 8.5 17)" fill="#E9B890"/>
+    <ellipse cx="27.5" cy="17" rx="4.5" ry="8" transform="rotate(-14 27.5 17)" fill="#E9B890"/>
+    <circle cx="18" cy="18.5" r="10.5" fill="#FFF7EE"/>
+    <circle cx="13.5" cy="17" r="3.2" fill="#F6D0B1"/>
+    <circle cx="14" cy="17.5" r="1.4" fill="#3A2E5C"/>
+    <circle cx="22" cy="17.5" r="1.4" fill="#3A2E5C"/>
+    <ellipse cx="18" cy="20.5" rx="2.2" ry="1.5" fill="#4B3B75"/>
+    <path d="M15.8 23C16.8 24.2 17.8 24.2 18 23.3C18.2 24.2 19.2 24.2 20.2 23" stroke="#4B3B75" stroke-width="1.3" stroke-linecap="round"/>
+</svg>
+{% elif mascot == "cat" %}
+<svg class="pet-mascot-icon" width="28" height="28" viewBox="0 0 36 36" fill="none" aria-hidden="true" focusable="false">
+    <path d="M8.5 17L10.5 7.5L17 12.5Z" fill="#D5C8F7"/>
+    <path d="M10.5 15L11.5 10.5L15 13Z" fill="#F8BDD6"/>
+    <path d="M27.5 17L25.5 7.5L19 12.5Z" fill="#D5C8F7"/>
+    <path d="M25.5 15L24.5 10.5L21 13Z" fill="#F8BDD6"/>
+    <circle cx="18" cy="19.5" r="10" fill="#F5F2FF"/>
+    <circle cx="14" cy="18.5" r="1.4" fill="#3A2E5C"/>
+    <circle cx="22" cy="18.5" r="1.4" fill="#3A2E5C"/>
+    <path d="M16.8 21H19.2L18 22.5Z" fill="#E382AC"/>
+    <path d="M15.8 23.8C16.7 24.8 17.7 24.8 18 24C18.3 24.8 19.3 24.8 20.2 23.8" stroke="#4B3B75" stroke-width="1.3" stroke-linecap="round"/>
+    <path d="M7 19.5H11M7 22H11M25 19.5H29M25 22H29" stroke="#B6A5E5" stroke-width="1.2" stroke-linecap="round"/>
+</svg>
+{% elif mascot == "other" %}
+<svg class="pet-mascot-icon" width="28" height="28" viewBox="0 0 36 36" fill="none" aria-hidden="true" focusable="false">
+    <ellipse cx="10.5" cy="15.5" rx="2.6" ry="3.4" fill="#6E52D9"/>
+    <ellipse cx="15.5" cy="10.5" rx="2.6" ry="3.4" fill="#6E52D9"/>
+    <ellipse cx="21" cy="10.5" rx="2.6" ry="3.4" fill="#6E52D9"/>
+    <ellipse cx="25.5" cy="15.5" rx="2.6" ry="3.4" fill="#6E52D9"/>
+    <path d="M11.5 23.5C11.5 20 14.8 16.5 18 16.5C21.2 16.5 24.5 20 24.5 23.5C24.5 26.8 21.5 25.5 18 25.5C14.5 25.5 11.5 26.8 11.5 23.5Z" fill="#6E52D9"/>
+</svg>
+{% elif mascot == "auth-pet" %}
+<svg width="56" height="56" viewBox="0 0 64 64" fill="none" aria-hidden="true" focusable="false">
+    <circle cx="32" cy="32" r="32" fill="#EFEBFD"/>
+    <ellipse cx="18" cy="33" rx="6" ry="11" transform="rotate(14 18 33)" fill="#D3C4F7"/>
+    <ellipse cx="46" cy="33" rx="6" ry="11" transform="rotate(-14 46 33)" fill="#D3C4F7"/>
+    <circle cx="32" cy="34" r="15" fill="#FFFFFF"/>
+    <circle cx="26" cy="32" r="4.5" fill="#FDE6D4"/>
+    <circle cx="26.5" cy="32.5" r="2" fill="#3A2E5C"/>
+    <circle cx="37.5" cy="32.5" r="2" fill="#3A2E5C"/>
+    <ellipse cx="32" cy="36.5" rx="3" ry="2" fill="#5A43B5"/>
+    <path d="M29 40C30.4 41.6 31.6 41.6 32 40.4C32.4 41.6 33.6 41.6 35 40" stroke="#5A43B5" stroke-width="1.8" stroke-linecap="round"/>
+    <ellipse cx="23" cy="37" rx="2.5" ry="1.4" fill="#F9C5DA"/>
+    <ellipse cx="41" cy="37" rx="2.5" ry="1.4" fill="#F9C5DA"/>
+</svg>
+{% elif mascot == "404-pet" %}
+<svg width="112" height="112" viewBox="0 0 112 112" fill="none" aria-hidden="true" focusable="false">
+    <circle cx="56" cy="56" r="52" fill="#EFEBFD"/>
+    <!-- Curious kitty -->
+    <path d="M31 55L36 28L52 42Z" fill="#FFFFFF"/>
+    <path d="M35 49L38 35L47 43Z" fill="#F8C8DC"/>
+    <path d="M81 55L76 28L60 42Z" fill="#FFFFFF"/>
+    <path d="M77 49L74 35L65 43Z" fill="#F8C8DC"/>
+    <circle cx="56" cy="61" r="25" fill="#FFFFFF"/>
+    <circle cx="46" cy="58" r="3.2" fill="#3A2E5C"/>
+    <circle cx="66" cy="58" r="3.2" fill="#3A2E5C"/>
+    <circle cx="45" cy="57" r="1.1" fill="#FFFFFF"/>
+    <circle cx="65" cy="57" r="1.1" fill="#FFFFFF"/>
+    <path d="M53.5 64H58.5L56 67Z" fill="#E68EB3"/>
+    <circle cx="56" cy="72" r="2.6" stroke="#5A43B5" stroke-width="2"/>
+    <path d="M28 60H38M28 66H38M74 60H84M74 66H84" stroke="#C5B6EC" stroke-width="2" stroke-linecap="round"/>
+    <!-- Question bubble -->
+    <circle cx="88" cy="28" r="14" fill="#795FE0"/>
+    <text x="88" y="34" text-anchor="middle" fill="#FFFFFF" font-family="Plus Jakarta Sans, sans-serif" font-size="18" font-weight="800">?</text>
+</svg>
+{% endif %}
