@@ -5,7 +5,7 @@ Homeward is a **Lost Pet Alert & Street Sighting Tracker** built for CSIT327-G1 
 - **Deployment Link:** https://homeward-pbjg.onrender.com/ *(first load after inactivity may take up to a minute to wake up on Render's free tier)*
 - **Health Check Endpoint:** https://homeward-pbjg.onrender.com/health/
 - **Public GitHub Repository:** https://github.com/dellisyoss/Homeward-Tolentino-PreciousAnn-G01
-- **Documentation:** [Final SRS (PDF)](docs/Homeward-Tolentino-PreciousAnn-G01-SRS.pdf) · [PD2 Completion Report](docs/Homeward-Tolentino-PreciousAnn-G01-PD2.pdf) · [PD3 Hardening Report](docs/Homeward-Tolentino-PreciousAnn-G01-PD3.pdf)
+- **Documentation:** [Final SDD (PDF)](docs/Homeward-Tolentino-PreciousAnn-G01-SDD.pdf) · [PD2 Completion Report](docs/Homeward-Tolentino-PreciousAnn-G01-PD2.pdf) · [PD3 Hardening Report](docs/Homeward-Tolentino-PreciousAnn-G01-PD3.pdf)
 
 ---
 
