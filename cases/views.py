@@ -2,6 +2,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -19,6 +20,15 @@ def manageable_cases(user):
         return cases
     if user.role == User.Role.MEMBER:
         return cases.filter(owner=user)
+    raise PermissionDenied
+
+
+def viewable_cases(user):
+    cases = LostPetCase.objects.all()
+    if user.role == User.Role.ADMIN:
+        return cases
+    if user.role == User.Role.MEMBER:
+        return cases.filter(Q(owner=user) | Q(status__in=ACTIVE_STATUSES))
     raise PermissionDenied
 
 
@@ -48,10 +58,11 @@ def case_list(request):
 @login_required
 @require_safe
 def case_detail(request, pk):
-    case = get_object_or_404(manageable_cases(request.user).select_related("zone"), pk=pk)
+    case = get_object_or_404(viewable_cases(request.user).select_related("zone"), pk=pk)
     history = case.status_history.select_related("changed_by")
+    can_manage = request.user.role == User.Role.ADMIN or case.owner_id == request.user.pk
     return render(request, "cases/detail.html", {
-        "case": case, "history": history,
+        "case": case, "history": history, "can_manage": can_manage,
     })
 
 
@@ -59,7 +70,7 @@ def case_detail(request, pk):
 @login_required
 @require_safe
 def case_photo(request, pk):
-    case = get_object_or_404(manageable_cases(request.user).only("photo_data"), pk=pk)
+    case = get_object_or_404(viewable_cases(request.user).only("photo_data"), pk=pk)
     if not case.photo_data:
         raise Http404
     return HttpResponse(bytes(case.photo_data), content_type="image/jpeg")
@@ -82,12 +93,15 @@ def case_create(request):
                 CaseStatusHistory.objects.create(case=case, new_status=case.status, changed_by=request.user)
         except IntegrityError as error:
             details = getattr(error.__cause__, "diag", None)
-            if getattr(details, "constraint_name", None) != CASE_SUBMISSION_CONSTRAINT:
+            constraint_name = getattr(details, "constraint_name", None)
+            if constraint_name is not None and constraint_name != CASE_SUBMISSION_CONSTRAINT:
                 raise
-            case = get_object_or_404(
-                manageable_cases(request.user).only("pk"),
+            existing = manageable_cases(request.user).only("pk").filter(
                 submission_key=case.submission_key,
-            )
+            ).first()
+            if existing is None:
+                raise
+            case = existing
             messages.info(request, "This case was already submitted.")
         else:
             messages.success(request, "Lost-pet case created.")

@@ -4,8 +4,14 @@
 
 {% block content %}
 <header class="dashboard-header">
-    <h1>Administrator dashboard</h1>
-    <p class="page-description">Welcome, {{ user.full_name }}.</p>
+    <div>
+        <span class="hero-badge mb-2">{{ user.get_role_display }}</span>
+        <h1>Administrator dashboard</h1>
+        <p class="page-description">Welcome, {{ user.full_name }}.</p>
+    </div>
+    <div class="hero-right">
+        {% include "includes/mascot.html" with mascot="peek-pets" %}
+    </div>
 </header>
 
 <section id="account-summary" aria-labelledby="summary-title">

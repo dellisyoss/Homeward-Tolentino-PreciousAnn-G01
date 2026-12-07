@@ -2,15 +2,23 @@
 {% block title %}{{ case.pet_name }} | Homeward{% endblock %}
 {% block content %}
 <header class="page-heading">
-    <a href="{% url 'cases:list' %}">Lost-pet cases</a>
-    <h1>{{ case.pet_name }}</h1>
-    <p class="page-description">{{ case.get_species_display }} · {{ case.get_status_display }}</p>
+    <div>
+        <a class="btn btn-sm btn-outline-primary mb-2" href="{% url 'cases:list' %}">&larr; Lost-pet cases</a>
+        <div class="d-flex align-items-center flex-wrap gap-2">
+            <span class="pet-avatar pet-avatar--{{ case.species|lower }}" aria-hidden="true">
+                {% if case.species == "DOG" %}{% include "includes/mascot.html" with mascot="dog" %}{% elif case.species == "CAT" %}{% include "includes/mascot.html" with mascot="cat" %}{% else %}{% include "includes/mascot.html" with mascot="other" %}{% endif %}
+            </span>
+            <h1 class="mb-0">{{ case.pet_name }}</h1>
+            <span class="status-pill status-pill--{{ case.status|lower }}">{{ case.get_status_display }}</span>
+        </div>
+        <p class="page-description mt-1">{{ case.get_species_display }}</p>
+    </div>
 </header>
 <div class="row g-4">
     {% if case.photo_data %}
-        <div class="col-md-5"><img class="img-fluid rounded" src="{% url 'cases:photo' case.pk %}" alt="Photo of {{ case.pet_name }}"></div>
+        <div class="col-md-5"><div class="case-photo-frame"><img class="img-fluid" src="{% url 'cases:photo' case.pk %}" alt="Photo of {{ case.pet_name }}"></div></div>
     {% endif %}
-    <div class="col-md-7">
+    <div class="{% if case.photo_data %}col-md-7{% else %}col-lg-8{% endif %}">
         <section class="card card-body">
             <h2 class="h5">Case details</h2>
             <dl class="detail-list text-break">
@@ -21,10 +29,12 @@
                 <div><dt>Zone</dt><dd>{{ case.zone }}</dd></div>
                 {% if case.description %}<div><dt>Identifying details</dt><dd>{{ case.description|linebreaksbr }}</dd></div>{% endif %}
             </dl>
-            <div class="d-flex gap-2 flex-wrap">
-                <a class="btn btn-primary" href="{% url 'cases:update' case.pk %}">Edit case</a>
-                <a class="btn btn-outline-danger" href="{% url 'cases:delete' case.pk %}">Delete case</a>
-            </div>
+            {% if can_manage %}
+                <div class="d-flex gap-2 flex-wrap">
+                    <a class="btn btn-primary" href="{% url 'cases:update' case.pk %}">Edit case</a>
+                    <a class="btn btn-outline-danger" href="{% url 'cases:delete' case.pk %}">Delete case</a>
+                </div>
+            {% endif %}
         </section>
         <section class="card card-body mt-4">
             <h2 class="h5">Status history</h2>

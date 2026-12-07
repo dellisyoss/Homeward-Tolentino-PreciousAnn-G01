@@ -104,25 +104,32 @@ class LostPetCaseTests(TestCase):
                     guest.get(route), f"{reverse('login')}?next={route}", fetch_redirect_response=False,
                 )
 
-    def test_member_can_browse_another_members_active_summary(self):
-        active = self.existing_case(description="Private identifying details")
+    def test_member_can_browse_and_open_another_members_active_case(self):
+        active = self.existing_case(description="Wears a red collar")
         self.existing_case(pet_name="Closed report", status=Status.CLOSED)
         self.client.force_login(self.other_member)
 
         response = self.client.get(reverse("cases:list"))
         self.assertContains(response, active.pet_name)
-        self.assertNotContains(response, reverse("cases:detail", args=[active.pk]))
-        self.assertNotContains(response, active.description)
+        self.assertContains(response, reverse("cases:detail", args=[active.pk]))
         self.assertNotContains(response, "Closed report")
         self.assertNotContains(self.client.get(reverse("cases:list"), {"view": "mine"}), active.pet_name)
 
-    def test_member_cannot_view_another_members_active_case(self):
-        case = self.existing_case(photo_data=b"case photo")
+        detail = self.client.get(reverse("cases:detail", args=[active.pk]))
+        self.assertEqual(detail.status_code, 200)
+        self.assertContains(detail, active.description)
+        self.assertNotContains(detail, reverse("cases:update", args=[active.pk]))
+        self.assertNotContains(detail, reverse("cases:delete", args=[active.pk]))
+
+    def test_member_can_view_active_case_photo_but_not_closed_case_of_another_member(self):
+        active = self.existing_case(photo_data=b"case photo")
+        closed = self.existing_case(pet_name="Closed report", status=Status.CLOSED, photo_data=b"closed photo")
         self.client.force_login(self.other_member)
 
+        self.assertEqual(self.client.get(reverse("cases:photo", args=[active.pk])).status_code, 200)
         for name in ("detail", "photo"):
             with self.subTest(name=name):
-                self.assertEqual(self.client.get(reverse(f"cases:{name}", args=[case.pk])).status_code, 404)
+                self.assertEqual(self.client.get(reverse(f"cases:{name}", args=[closed.pk])).status_code, 404)
 
     def test_member_cannot_edit_or_delete_another_members_case(self):
         case = self.existing_case()
@@ -168,10 +175,11 @@ class LostPetCaseTests(TestCase):
 
         secure_client.force_login(self.admin)
         zones = reverse("cases:zones")
+        initial_zones = Zone.objects.count()
         self.assertContains(secure_client.get(zones), 'name="csrfmiddlewaretoken"')
         self.assertEqual(secure_client.post(zones, {"zone_name": "Missing token"}).status_code, 403)
         self.assertEqual(LostPetCase.objects.count(), 1)
-        self.assertEqual(Zone.objects.count(), 1)
+        self.assertEqual(Zone.objects.count(), initial_zones)
 
     def test_closed_case_cannot_reopen(self):
         case = self.existing_case(status=Status.CLOSED)
@@ -226,10 +234,16 @@ class LostPetCaseTests(TestCase):
 
     def test_duplicate_zone_name_is_rejected(self):
         self.client.force_login(self.admin)
+        initial_zones = Zone.objects.count()
         response = self.client.post(reverse("cases:zones"), {"zone_name": self.zone.zone_name})
 
         self.assertFormError(response.context["form"], "zone_name", "That zone name already exists.")
-        self.assertEqual(Zone.objects.count(), 1)
+        self.assertEqual(Zone.objects.count(), initial_zones)
+
+    def test_metro_cebu_zones_and_barangays_are_seeded(self):
+        for name in ("Cebu City", "Cebu City - Banilad", "Talisay City - Linao", "Mandaue City - Tipolo"):
+            with self.subTest(zone_name=name):
+                self.assertTrue(Zone.objects.filter(zone_name=name).exists())
 
     @override_settings(DEBUG=False)
     def test_invalid_case_ids_use_the_custom_404(self):

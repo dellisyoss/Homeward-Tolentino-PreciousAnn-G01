@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}{% if case %}Edit case{% else %}Report a lost pet{% endif %} | Homeward{% endblock %}
 {% block content %}
 <div class="form-panel">
@@ -17,4 +18,5 @@
         </div>
     </form>
 </div>
+<script src="{% static 'js/zone-picker.js' %}" defer></script>
 {% endblock %}
